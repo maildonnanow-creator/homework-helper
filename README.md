@@ -4,7 +4,7 @@ A student-friendly study assistant built with FastAPI, vanilla JavaScript and Go
 
 ## Features
 
-- Step-by-step homework explanations using Gemini.
+- Four guided study modes using Gemini: step-by-step explanations, hints, practice quizzes and flashcards.
 - Browser-side OCR for uploaded homework images (Tesseract.js).
 - Optional one-frame screen capture followed by OCR. The selected screen image is processed in the browser; it is not continuously streamed to the AI.
 - Responsive layout for desktop, tablets and phones.
