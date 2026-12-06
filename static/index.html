@@ -43,10 +43,17 @@
           <span class="eyebrow">YOUR STUDY SPACE</span>
           <h2 id="study-heading">What are we learning today?</h2>
         </div>
-        <span class="online-status"><span></span> Ready to help</span>
+        <span class="online-status"><span class="status-dot"></span><span id="service-status">Checking service...</span></span>
       </div>
 
       <form id="question-form">
+        <label for="study-mode">How would you like to study?</label>
+        <select id="study-mode" class="study-mode">
+          <option value="explain">Explain it step by step</option>
+          <option value="hints">Give me hints</option>
+          <option value="quiz">Quiz me</option>
+          <option value="flashcards">Make flashcards</option>
+        </select>
         <label for="question">Type your homework question</label>
         <textarea id="question" rows="5" maxlength="12000" placeholder="For example: Can you explain fractions to me step by step?" required></textarea>
 

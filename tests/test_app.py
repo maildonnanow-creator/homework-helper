@@ -15,6 +15,9 @@ def test_homepage_is_served(client):
     assert response.status_code == 200
     assert "Homework Helper" in response.text
     assert 'id="question-form"' in response.text
+    assert 'id="service-status"' in response.text
+    assert 'id="study-mode"' in response.text
+    assert 'value="flashcards"' in response.text
 
 
 def test_health_reports_missing_api_key(client, monkeypatch):
@@ -171,6 +174,9 @@ def test_static_assets_are_available(client):
     response = client.get("/static/style.css")
     assert response.status_code == 200
     assert "box-sizing" in response.text
+    script = client.get("/static/app.js")
+    assert script.status_code == 200
+    assert "mode: studyModeInput.value" in script.text
 
 
 def test_release_endpoints_and_security_headers(client):
@@ -191,3 +197,72 @@ def test_release_endpoints_and_security_headers(client):
     privacy = client.get("/privacy")
     assert privacy.status_code == 200
     assert "Privacy Policy" in privacy.text
+
+
+def test_native_app_origin_can_call_api(client):
+    response = client.options(
+        "/api/ask",
+        headers={
+            "Origin": "capacitor://localhost",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "capacitor://localhost"
+    assert "POST" in response.headers["access-control-allow-methods"]
+
+
+def test_unapproved_origin_is_not_granted_cors_access(client):
+    response = client.options(
+        "/api/ask",
+        headers={
+            "Origin": "https://untrusted.example",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert response.status_code == 400
+    assert "access-control-allow-origin" not in response.headers
+
+
+def test_api_responses_are_not_cached(client):
+    health = client.get("/api/health")
+    assert health.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected_instruction"),
+    [
+        ("explain", "Explain the idea step by step"),
+        ("hints", "Give one useful hint at a time"),
+        ("quiz", "Create a short practice quiz"),
+        ("flashcards", "Create 5 concise study flashcards"),
+    ],
+)
+def test_study_modes_select_the_correct_tutor_instruction(client, monkeypatch, mode, expected_instruction):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    captured = {}
+
+    class FakeResponse:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {"candidates": [{"content": {"parts": [{"text": "Ready to learn!"}]}}]}
+
+    def fake_post(url, **kwargs):
+        captured.update(kwargs)
+        return FakeResponse()
+
+    monkeypatch.setattr(homework_app.requests, "post", fake_post)
+    response = client.post("/api/ask", json={"question": "Fractions", "mode": mode})
+    assert response.status_code == 200
+    system_text = captured["json"]["systemInstruction"]["parts"][0]["text"]
+    assert expected_instruction in system_text
+    assert "private personal information" in system_text
+
+
+def test_unknown_study_mode_is_rejected(client):
+    response = client.post("/api/ask", json={"question": "Fractions", "mode": "do-anything"})
+    assert response.status_code == 422

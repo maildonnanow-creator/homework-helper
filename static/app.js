@@ -3,6 +3,7 @@
 
   const questionForm = document.getElementById("question-form");
   const questionInput = document.getElementById("question");
+  const studyModeInput = document.getElementById("study-mode");
   const askButton = document.getElementById("ask-button");
   const statusBox = document.getElementById("status");
   const answerPanel = document.getElementById("answer-panel");
@@ -10,7 +11,32 @@
   const imageUpload = document.getElementById("image-upload");
   const screenButton = document.getElementById("screen-button");
   const copyButton = document.getElementById("copy-button");
+  const serviceStatus = document.getElementById("service-status");
+  const serviceStatusBadge = document.querySelector(".online-status");
   const API_BASE = (window.HOMEWORK_HELPER_API_BASE || "").replace(/\/+$/, "");
+
+
+  async function checkServiceStatus() {
+    try {
+      const response = await fetch(`${API_BASE}/api/health`, { cache: "no-store" });
+      if (!response.ok) throw new Error("Health check failed");
+      const data = await response.json();
+      if (data && data.gemini_configured === true) {
+        serviceStatus.textContent = "Ready to help";
+        serviceStatusBadge.classList.remove("unavailable", "setup-needed");
+      } else {
+        serviceStatus.textContent = "AI setup needed";
+        serviceStatusBadge.classList.remove("unavailable");
+        serviceStatusBadge.classList.add("setup-needed");
+      }
+    } catch {
+      serviceStatus.textContent = "Connection unavailable";
+      serviceStatusBadge.classList.remove("setup-needed");
+      serviceStatusBadge.classList.add("unavailable");
+    }
+  }
+
+  checkServiceStatus();
 
   function setStatus(message) {
     statusBox.textContent = message;
@@ -41,7 +67,7 @@
       const response = await fetch(`${API_BASE}/api/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify({ question, mode: studyModeInput.value }),
       });
 
       let data;
@@ -51,14 +77,18 @@
         throw new Error("The server returned an unexpected response. Please try again.");
       }
 
-      if (!response.ok) {
-        throw new Error(data.detail || "Something went wrong. Please try again.");
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("The server returned an unexpected response. Please try again.");
       }
-      if (!data.answer) {
+      if (!response.ok) {
+        const message = typeof data.detail === "string" ? data.detail : "Something went wrong. Please try again.";
+        throw new Error(message);
+      }
+      if (typeof data.answer !== "string" || !data.answer.trim()) {
         throw new Error("The AI returned an empty answer. Please try again.");
       }
 
-      showAnswer(data.answer);
+      showAnswer(data.answer.trim());
       setStatus("Your answer is ready!");
     } catch (error) {
       setStatus(error.message || "We couldn't connect. Please try again.");
@@ -159,6 +189,8 @@
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
       if (!blob) throw new Error("I couldn't capture the selected screen.");
 
+      // Release the shared screen immediately after taking the single frame.
+      stopScreenSharing();
       setStatus("Reading text from the screen image you selected.");
       await readImage(blob);
     } catch (error) {

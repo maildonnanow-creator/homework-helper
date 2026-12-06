@@ -188,11 +188,19 @@ input {
   white-space: nowrap;
 }
 
-.online-status span {
+.online-status .status-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: #35b879;
+}
+
+.online-status.unavailable .status-dot {
+  background: #d9534f;
+}
+
+.online-status.setup-needed .status-dot {
+  background: #d99a2b;
 }
 
 #question-form label {
@@ -201,6 +209,22 @@ input {
   color: var(--navy);
   font-size: 14px;
   font-weight: 700;
+}
+
+.study-mode {
+  width: 100%;
+  min-height: 48px;
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border: 1px solid #dfe2ef;
+  border-radius: 11px;
+  color: var(--ink);
+  background: #fbfcff;
+}
+
+.study-mode:focus {
+  outline: 3px solid rgba(82, 103, 232, .16);
+  border-color: var(--blue);
 }
 
 #question {
