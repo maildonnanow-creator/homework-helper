@@ -16,6 +16,33 @@
   const API_BASE = (window.HOMEWORK_HELPER_API_BASE || "").replace(/\/+$/, "");
 
 
+  const SAFETY_VERSION = "2026-12-06-v1";
+  const safetyGate = document.getElementById("safety-gate");
+  const safetyCheckbox = document.getElementById("safety-agree-checkbox");
+  const safetyAgreeButton = document.getElementById("safety-agree-button");
+
+  function showSafetyGate() {
+    let accepted = false;
+    try { accepted = localStorage.getItem("homework-helper-safety-accepted") === SAFETY_VERSION; } catch { /* Ask again when storage is unavailable. */ }
+    if (!accepted) {
+      safetyGate.hidden = false;
+      document.body.classList.add("safety-gate-open");
+      safetyCheckbox.focus();
+    }
+  }
+
+  safetyCheckbox.addEventListener("change", () => {
+    safetyAgreeButton.disabled = !safetyCheckbox.checked;
+  });
+  safetyAgreeButton.addEventListener("click", () => {
+    if (!safetyCheckbox.checked) return;
+    try { localStorage.setItem("homework-helper-safety-accepted", SAFETY_VERSION); } catch { /* Agreement applies for this open session only. */ }
+    safetyGate.hidden = true;
+    document.body.classList.remove("safety-gate-open");
+    questionInput.focus();
+  });
+  showSafetyGate();
+
   async function checkServiceStatus() {
     try {
       const response = await fetch(`${API_BASE}/api/health`, { cache: "no-store" });
