@@ -9,7 +9,8 @@
   const answerBox = document.getElementById("answer");
   const imageUpload = document.getElementById("image-upload");
   const screenButton = document.getElementById("screen-button");
-  const copyButton = document.getElementById("copy-button");\n  const API_BASE = (window.HOMEWORK_HELPER_API_BASE || "").replace(/\\/+$/, "");
+  const copyButton = document.getElementById("copy-button");
+  const API_BASE = (window.HOMEWORK_HELPER_API_BASE || "").replace(/\/+$/, "");
 
   function setStatus(message) {
     statusBox.textContent = message;
