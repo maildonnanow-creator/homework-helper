@@ -27,6 +27,7 @@
     if (!accepted) {
       safetyGate.hidden = false;
       document.body.classList.add("safety-gate-open");
+      document.querySelectorAll("body > header, body > main, body > footer").forEach((element) => { element.inert = true; });
       safetyCheckbox.focus();
     }
   }
@@ -39,7 +40,22 @@
     try { localStorage.setItem("homework-helper-safety-accepted", SAFETY_VERSION); } catch { /* Agreement applies for this open session only. */ }
     safetyGate.hidden = true;
     document.body.classList.remove("safety-gate-open");
+    document.querySelectorAll("body > header, body > main, body > footer").forEach((element) => { element.inert = false; });
     questionInput.focus();
+  });
+  safetyGate.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab") return;
+    const focusable = Array.from(safetyGate.querySelectorAll('a[href], input:not([disabled]), button:not([disabled])'));
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   });
   showSafetyGate();
 
