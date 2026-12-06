@@ -98,9 +98,6 @@ def test_successful_gemini_answer(client, monkeypatch):
 def test_gemini_http_errors_are_sanitized(client, monkeypatch, status_code, message):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
 
-    class FakeResponse:
-        status_code = status_code
-
     monkeypatch.setattr(
         homework_app.requests,
         "post",
