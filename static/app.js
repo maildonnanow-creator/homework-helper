@@ -178,7 +178,15 @@
       // Keep the stream alive while the browser's picker/permission flow is active.
     }
   });
-  window.addEventListener("beforeunload", stopScreenSharing);\n\n  if ("serviceWorker" in navigator && window.location.protocol !== "file:") {\n    window.addEventListener("load", () => {\n      navigator.serviceWorker.register("/sw.js").catch(() => {\n        // The app remains fully usable if offline caching is unavailable.\n      });\n    });\n  }
+  window.addEventListener("beforeunload", stopScreenSharing);
+
+  if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // The app remains fully usable if offline caching is unavailable.
+      });
+    });
+  }
 
   copyButton.addEventListener("click", async () => {
     const text = answerBox.textContent || "";
