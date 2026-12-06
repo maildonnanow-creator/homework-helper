@@ -92,7 +92,7 @@ def ask_homework(request: QuestionRequest):
     try:
         response = requests.post(
             url,
-            params={"key": api_key},
+            headers={"x-goog-api-key": api_key},
             json=payload,
             timeout=(10, 60),
         )
