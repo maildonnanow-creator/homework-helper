@@ -5,6 +5,7 @@ from pathlib import Path
 import requests
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -18,7 +19,25 @@ GEMINI_MODEL_PATTERN = re.compile(r"^[a-zA-Z0-9._-]+$")
 app = FastAPI(
     title="Homework Helper",
     description="An AI-powered study assistant for students.",
-    version="1.0.2",
+    version="1.0.3",
+)
+
+# Capacitor's local origins need explicit permission to call the hosted API.
+# Add any production web origins through the CORS_ORIGINS environment variable.
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS",
+        "capacitor://localhost,https://localhost",
+    ).split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 app.mount(
@@ -136,6 +155,11 @@ def ask_homework(request: QuestionRequest):
             raise HTTPException(status_code=502, detail=detail)
 
         data = response.json()
+    except requests.exceptions.JSONDecodeError:
+        raise HTTPException(
+            status_code=502,
+            detail="The AI service returned an unreadable response. Please try again.",
+        )
     except requests.Timeout:
         raise HTTPException(
             status_code=504,
