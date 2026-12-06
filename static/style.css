@@ -529,3 +529,97 @@ footer a { color: #d9dcff; }
 .safety-agree-button:disabled { cursor: not-allowed; opacity: .45; }
 .safety-gate-small { margin-bottom: 0; font-size: 12px; }
 body.safety-gate-open { overflow: hidden; }
+
+
+/* Responsive performance and touch refinements */
+@media (hover: hover) and (pointer: fine) {
+  .primary-button:hover,
+  .secondary-button:hover {
+    transform: translateY(-2px);
+  }
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+@media (min-width: 701px) and (max-width: 1024px) {
+  .container { width: min(94%, 900px); }
+  .hero { padding: 44px 5%; gap: 20px; }
+  .hero-art { min-width: 145px; }
+  .book { font-size: 82px; }
+  .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  html { scroll-behavior: auto; }
+  body { min-width: 320px; }
+  .topbar {
+    padding-left: max(4%, env(safe-area-inset-left));
+    padding-right: max(4%, env(safe-area-inset-right));
+  }
+  .container { width: min(94%, 560px); }
+  .hero {
+    margin-top: 16px;
+    padding: 30px 22px;
+    border-radius: 20px;
+    box-shadow: 0 8px 26px rgba(35, 48, 90, .08);
+  }
+  .hero h1 { letter-spacing: -1px; }
+  .workspace {
+    padding: 20px 16px;
+    border-radius: 18px;
+    box-shadow: 0 8px 26px rgba(35, 48, 90, .06);
+  }
+  #question,
+  .study-mode,
+  input[type="file"] { font-size: 16px; }
+  #question { min-height: 120px; }
+  .actions { gap: 12px; }
+  .primary-button,
+  .secondary-button,
+  .copy-button {
+    min-height: 48px;
+    touch-action: manipulation;
+  }
+  .primary-button { width: 100%; }
+  .upload-panel { align-items: flex-start; padding: 15px; }
+  .upload-copy { overflow-wrap: anywhere; }
+  .screen-panel { padding: 15px; }
+  .answer-panel { overflow-wrap: anywhere; }
+  footer {
+    padding-bottom: max(26px, env(safe-area-inset-bottom));
+    padding-left: max(5%, env(safe-area-inset-left));
+    padding-right: max(5%, env(safe-area-inset-right));
+  }
+}
+
+@media (max-width: 390px) {
+  .header-tag { max-width: 118px; text-align: right; }
+  .hero { padding: 26px 18px; }
+  .workspace { padding: 18px 13px; }
+  .answer-heading { align-items: flex-start; flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
