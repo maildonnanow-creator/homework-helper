@@ -171,3 +171,23 @@ def test_static_assets_are_available(client):
     response = client.get("/static/style.css")
     assert response.status_code == 200
     assert "box-sizing" in response.text
+
+
+def test_release_endpoints_and_security_headers(client):
+    homepage = client.get("/")
+    assert homepage.status_code == 200
+    assert 'rel="manifest"' in homepage.text
+    assert homepage.headers["x-content-type-options"] == "nosniff"
+    assert homepage.headers["x-frame-options"] == "DENY"
+
+    manifest = client.get("/static/manifest.webmanifest")
+    assert manifest.status_code == 200
+    assert manifest.json()["name"] == "Homework Helper"
+
+    worker = client.get("/sw.js")
+    assert worker.status_code == 200
+    assert worker.headers["service-worker-allowed"] == "/"
+
+    privacy = client.get("/privacy")
+    assert privacy.status_code == 200
+    assert "Privacy Policy" in privacy.text
