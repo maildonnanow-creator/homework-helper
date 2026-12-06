@@ -218,3 +218,8 @@ def test_unapproved_origin_is_not_granted_cors_access(client):
     )
     assert response.status_code == 400
     assert "access-control-allow-origin" not in response.headers
+
+
+def test_api_responses_are_not_cached(client):
+    health = client.get("/api/health")
+    assert health.headers["cache-control"] == "no-store"
