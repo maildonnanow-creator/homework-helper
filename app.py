@@ -4,7 +4,7 @@ from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -41,6 +41,36 @@ def home():
         "<h1>Homework Helper</h1><p>The website files are not installed yet.</p>",
         status_code=503,
     )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.get("/sw.js")
+def service_worker():
+    worker = STATIC_DIR / "sw.js"
+    return FileResponse(
+        worker,
+        media_type="application/javascript",
+        headers={"Service-Worker-Allowed": "/"},
+    )
+
+
+@app.get("/privacy")
+def privacy_policy():
+    policy = STATIC_DIR / "privacy.html"
+    if policy.is_file():
+        return FileResponse(policy)
+    raise HTTPException(status_code=404, detail="Privacy policy not found.")
 
 
 @app.get("/api/health")
