@@ -64,7 +64,10 @@ Open Android Studio to build/sign Android. iOS builds and signing require macOS 
 - Review `static/privacy.html` and obtain appropriate legal/privacy advice before public release, particularly because the app is intended for students and may be used by children.
 
 
-## Safety, policies and user guide
+## Project wiki, security and user guide
+
+- Repository documentation wiki pages: [`docs/wiki/Home.md`](docs/wiki/Home.md) (the separate GitHub Wiki still needs its first page to be published).
+- Security vulnerability reporting policy: [`SECURITY.md`](SECURITY.md), shown by GitHub in the Security area when recognised.
 
 - First-use safety agreement: shown before the study interface is available; acceptance is versioned in the browser on that device.
 - Safety & Acceptable Use Policy: [`static/safety.html`](static/safety.html) (served at `/safety`).

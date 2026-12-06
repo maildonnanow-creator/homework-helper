@@ -88,7 +88,9 @@
   function showAnswer(text) {
     answerBox.textContent = text;
     answerPanel.hidden = false;
-    answerPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const compactTouchDevice = window.matchMedia && window.matchMedia("(max-width: 700px), (pointer: coarse)").matches;
+    answerPanel.scrollIntoView({ behavior: reducedMotion || compactTouchDevice ? "auto" : "smooth", block: "nearest" });
   }
 
   questionForm.addEventListener("submit", async (event) => {
@@ -141,6 +143,72 @@
     }
   });
 
+  // Load the large OCR library only when the student first chooses image reading.
+  // Reuse one worker for later images to avoid repeatedly downloading/loading OCR models.
+  let ocrLibraryPromise = null;
+  let ocrWorkerPromise = null;
+  let activeOcrProgressHandler = null;
+
+  function loadOcrLibrary() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (!ocrLibraryPromise) {
+      ocrLibraryPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        script.async = true;
+        script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error("The image-reading tool could not start."));
+        script.onerror = () => {
+          ocrLibraryPromise = null;
+          reject(new Error("The image-reading tool could not load. Check your internet connection or type the question instead."));
+        };
+        document.head.appendChild(script);
+      });
+    }
+    return ocrLibraryPromise;
+  }
+
+  async function getOcrWorker() {
+    const tesseract = await loadOcrLibrary();
+    if (!ocrWorkerPromise) {
+      ocrWorkerPromise = tesseract.createWorker("eng", 1, {
+        logger: (message) => {
+          if (message.status === "recognizing text" && activeOcrProgressHandler) {
+            activeOcrProgressHandler(message);
+          }
+        },
+      }).catch((error) => {
+        ocrWorkerPromise = null;
+        throw error;
+      });
+    }
+    return ocrWorkerPromise;
+  }
+
+  async function prepareImageForOcr(file) {
+    if (typeof createImageBitmap !== "function") return file;
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+      const maxDimension = 1600;
+      const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+      if (scale === 1) return file;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d", { alpha: false });
+      if (!context) return file;
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      return await new Promise((resolve) => {
+        canvas.toBlob((blob) => resolve(blob || file), "image/jpeg", 0.88);
+      });
+    } catch {
+      return file;
+    } finally {
+      if (bitmap && typeof bitmap.close === "function") bitmap.close();
+    }
+  }
+
   async function readImage(file) {
     if (!file || !file.type.startsWith("image/")) {
       setStatus("Please choose an image file.");
@@ -150,21 +218,14 @@
       setStatus("That image is larger than 12 MB. Please choose a smaller image.");
       return;
     }
-    if (!window.Tesseract) {
-      setStatus("The image-reading tool could not load. Check your internet connection or type the question instead.");
-      return;
-    }
 
-    setStatus("Reading your homework image. This may take a moment.");
+    setStatus("Preparing your image for reading…");
+    activeOcrProgressHandler = (message) => {
+      setStatus("Reading image: " + Math.round(message.progress * 100) + "%");
+    };
     try {
-      const result = await window.Tesseract.recognize(file, "eng", {
-        logger: (message) => {
-          if (message.status === "recognizing text") {
-            setStatus("Reading image: " + Math.round(message.progress * 100) + "%");
-          }
-        },
-      });
-
+      const [worker, image] = await Promise.all([getOcrWorker(), prepareImageForOcr(file)]);
+      const result = await worker.recognize(image);
       const extractedText = (result.data.text || "").trim();
       if (!extractedText) {
         throw new Error("I couldn't read any text in that image. Try a clearer, well-lit photo.");
@@ -175,6 +236,8 @@
       setStatus("I've added the text I could read. Check it, then click Ask Homework Helper.");
     } catch (error) {
       setStatus(error.message || "There was a problem reading that image.");
+    } finally {
+      activeOcrProgressHandler = null;
     }
   }
 
@@ -223,9 +286,11 @@
       }
 
       const canvas = document.createElement("canvas");
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const context = canvas.getContext("2d");
+      const maxDimension = 1600;
+      const scale = Math.min(1, maxDimension / Math.max(video.videoWidth, video.videoHeight));
+      canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+      canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+      const context = canvas.getContext("2d", { alpha: false });
       if (!context) throw new Error("Screen capture is unavailable in this browser.");
 
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -248,9 +313,11 @@
   });
 
   // The browser ends sharing when the user presses its own Stop sharing control.
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden" && activeScreenStream) {
-      // Keep the stream alive while the browser's picker/permission flow is active.
+  window.addEventListener("pagehide", () => {
+    stopScreenSharing();
+    if (ocrWorkerPromise) {
+      ocrWorkerPromise.then((worker) => worker.terminate()).catch(() => {});
+      ocrWorkerPromise = null;
     }
   });
   window.addEventListener("beforeunload", stopScreenSharing);

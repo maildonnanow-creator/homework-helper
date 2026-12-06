@@ -287,3 +287,27 @@ def test_privacy_policy_explains_unknown_provider_retention(client):
     assert response.status_code == 200
     assert "does not mean that no data is retained anywhere" in response.text
     assert "not age verification" in response.text
+
+
+def test_security_policy_is_present_in_repository():
+    from pathlib import Path
+
+    security_policy = Path(homework_app.__file__).resolve().parent / "SECURITY.md"
+    assert security_policy.is_file()
+    assert "Report a vulnerability" in security_policy.read_text(encoding="utf-8")
+
+
+def test_ocr_is_loaded_on_demand_and_images_are_resized(client):
+    script = client.get("/static/app.js")
+    assert script.status_code == 200
+    assert "function loadOcrLibrary()" in script.text
+    assert "createWorker" in script.text
+    assert "maxDimension = 1600" in script.text
+
+
+def test_responsive_mobile_and_reduced_motion_styles(client):
+    styles = client.get("/static/style.css")
+    assert styles.status_code == 200
+    assert "@media (max-width: 700px)" in styles.text
+    assert "env(safe-area-inset-bottom)" in styles.text
+    assert "prefers-reduced-motion: reduce" in styles.text
