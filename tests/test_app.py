@@ -18,6 +18,8 @@ def test_homepage_is_served(client):
     assert 'id="service-status"' in response.text
     assert 'id="study-mode"' in response.text
     assert 'value="flashcards"' in response.text
+    assert 'id="safety-gate"' in response.text
+    assert 'id="safety-agree-button"' in response.text
 
 
 def test_health_reports_missing_api_key(client, monkeypatch):
@@ -266,3 +268,22 @@ def test_study_modes_select_the_correct_tutor_instruction(client, monkeypatch, m
 def test_unknown_study_mode_is_rejected(client):
     response = client.post("/api/ask", json={"question": "Fractions", "mode": "do-anything"})
     assert response.status_code == 422
+
+
+def test_safety_policy_and_user_guide_are_served(client):
+    safety = client.get("/safety")
+    assert safety.status_code == 200
+    assert "Safety &amp; Acceptable Use Policy" in safety.text
+    assert "not an emergency service" in safety.text
+
+    guide = client.get("/guide")
+    assert guide.status_code == 200
+    assert "How to use Homework Helper" in guide.text
+    assert "Make flashcards" in guide.text
+
+
+def test_privacy_policy_explains_unknown_provider_retention(client):
+    response = client.get("/privacy")
+    assert response.status_code == 200
+    assert "does not mean that no data is retained anywhere" in response.text
+    assert "not age verification" in response.text
