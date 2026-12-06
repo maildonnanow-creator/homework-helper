@@ -34,7 +34,7 @@ GitHub Actions runs tests on Python 3.10, 3.11 and 3.12.
 
 A Render Blueprint is included in `render.yaml`. Create a new Blueprint from this repository in Render and set the private `GEMINI_API_KEY` environment variable in the service dashboard. Never put the API key in source code, frontend JavaScript, or a public repository. The Dockerfile is also available for container-based hosting.
 
-The app needs a persistent HTTPS deployment for screen capture and public use. Gemini API usage is billed/limited according to the Google project attached to the configured key. Before public launch, configure usage quotas, monitor costs, and add production-grade abuse protection and operational monitoring.
+The app needs a persistent HTTPS deployment for screen capture and public use. Native Capacitor requests are allowed from `capacitor://localhost` and `https://localhost`; set `CORS_ORIGINS` to a comma-separated list if you add a separate trusted web frontend. Do not use a wildcard origin for a production app. Gemini API usage is billed/limited according to the Google project attached to the configured key. Before public launch, configure usage quotas, monitor costs, and add production-grade abuse protection and operational monitoring.
 
 ## Mobile app preparation
 
