@@ -70,7 +70,10 @@ def privacy_policy():
     policy = STATIC_DIR / "privacy.html"
     if policy.is_file():
         return FileResponse(policy)
-    raise HTTPException(status_code=404, detail="Privacy policy not found.")\n\n\n@app.get("/api/health")
+    raise HTTPException(status_code=404, detail="Privacy policy not found.")
+
+
+@app.get("/api/health")
 def health():
     return {
         "status": "running",
