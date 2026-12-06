@@ -48,7 +48,7 @@ npx cap add ios
 npx cap sync
 ```
 
-Open Android Studio to build/sign Android. iOS builds and signing require macOS with Xcode. Set `HOMEWORK_HELPER_API_BASE` in `static/native-config.js` to the HTTPS URL of the deployed backend before building native apps. Do not include secrets in that file.
+Open Android Studio to build/sign Android. iOS builds and signing require macOS with Xcode. The `Native mobile builds` GitHub Actions workflow can also be run manually or triggered by a `v*` tag; it produces an unsigned Android debug APK and an iOS Simulator build as downloadable workflow artifacts. These are test builds, not store-ready signed releases. Set `HOMEWORK_HELPER_API_BASE` in `static/native-config.js` to the HTTPS URL of the deployed backend before building native apps. Do not include secrets in that file.
 
 **Store publication is not automated by this repository.** Apple and Google require developer accounts, identity and legal declarations, app signing, store listing assets, privacy disclosures, review, and any required account-owner actions. A thin website wrapper may be rejected unless the submitted app provides sufficient native-app value and complies with each store's current review rules.
 
