@@ -1,5 +1,5 @@
-
 import os
+import re
 from pathlib import Path
 
 import requests
@@ -9,22 +9,22 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-# Load private settings from the environment
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
+GEMINI_MODEL_PATTERN = re.compile(r"^[a-zA-Z0-9._-]+$")
 
 app = FastAPI(
     title="Homework Helper",
-    description="An AI-powered study assistant for students."
+    description="An AI-powered study assistant for students.",
+    version="1.0.1",
 )
 
-# Serve the website's files when they are added
 app.mount(
     "/static",
     StaticFiles(directory=str(STATIC_DIR), check_dir=False),
-    name="static"
+    name="static",
 )
 
 
@@ -32,73 +32,61 @@ class QuestionRequest(BaseModel):
     question: str = Field(min_length=1, max_length=12000)
 
 
-@app.get("/")
+@app.get("/", response_class=HTMLResponse)
 def home():
     page = STATIC_DIR / "index.html"
-
-    if page.exists():
+    if page.is_file():
         return FileResponse(page)
-
-    return HTMLResponse("""
-        <h1>Homework Helper</h1>
-        <p>Your website is being built.</p>
-        <p>Please check back soon.</p>
-    """)
+    return HTMLResponse(
+        "<h1>Homework Helper</h1><p>The website files are not installed yet.</p>",
+        status_code=503,
+    )
 
 
 @app.get("/api/health")
 def health():
     return {
         "status": "running",
-        "gemini_configured": bool(os.getenv("GEMINI_API_KEY"))
+        "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),
     }
 
 
 @app.post("/api/ask")
 def ask_homework(request: QuestionRequest):
-    api_key = os.getenv("GEMINI_API_KEY")
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
 
     if not api_key:
         raise HTTPException(
             status_code=503,
-            detail="The AI service has not been configured yet."
+            detail="The AI service is not configured yet. The app owner needs to add a Gemini API key.",
         )
+
+    if not GEMINI_MODEL_PATTERN.fullmatch(model):
+        raise HTTPException(status_code=500, detail="The configured AI model name is invalid.")
 
     question = request.question.strip()
-
     if not question:
-        raise HTTPException(
-            status_code=400,
-            detail="Please enter a question."
-        )
+        raise HTTPException(status_code=400, detail="Please enter a homework question.")
 
-    url = (
-        f"https://generativelanguage.googleapis.com/"
-        f"v1beta/models/{model}:generateContent"
-    )
-
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     payload = {
         "systemInstruction": {
             "parts": [{
                 "text": (
-                    "You are Homework Helper, a friendly and patient "
-                    "study assistant. Help students understand their "
-                    "schoolwork step by step. Explain concepts clearly, "
-                    "show working for maths, and encourage students "
-                    "to learn rather than simply copy answers. "
-                    "Use age-appropriate language. If a question is "
-                    "unclear, ask for clarification."
+                    "You are Homework Helper, a friendly, patient and encouraging study assistant. "
+                    "Help students understand schoolwork step by step rather than simply copying answers. "
+                    "Use age-appropriate language, explain unfamiliar words, show working for maths, "
+                    "and check understanding with a short question when useful. Never shame a student. "
+                    "If a question is unclear, ask for clarification. Make clear when you are uncertain."
                 )
             }]
         },
-        "contents": [{
-            "parts": [{"text": question}]
-        }],
+        "contents": [{"parts": [{"text": question}]}],
         "generationConfig": {
             "temperature": 0.5,
-            "maxOutputTokens": 2048
-        }
+            "maxOutputTokens": 2048,
+        },
     }
 
     try:
@@ -106,40 +94,52 @@ def ask_homework(request: QuestionRequest):
             url,
             params={"key": api_key},
             json=payload,
-            timeout=45
+            timeout=(10, 60),
         )
-
         if response.status_code != 200:
-            print("Gemini error:", response.status_code, response.text)
-            raise HTTPException(
-                status_code=502,
-                detail="The AI service could not answer just now. Please try again."
-            )
+            if response.status_code in (401, 403):
+                detail = "The AI service rejected its API key. The app owner needs to check the key and its permissions."
+            elif response.status_code == 429:
+                detail = "The AI service is busy or its usage limit has been reached. Please try again later."
+            else:
+                detail = "The AI service could not answer just now. Please try again."
+            raise HTTPException(status_code=502, detail=detail)
 
         data = response.json()
-        answer = (
-            data.get("candidates", [{}])[0]
-            .get("content", {})
-            .get("parts", [{}])[0]
-            .get("text")
-        )
-
-        if not answer:
-            raise HTTPException(
-                status_code=502,
-                detail="The AI service returned an empty answer. Please try again."
-            )
-
-        return {"answer": answer}
-
     except requests.Timeout:
         raise HTTPException(
             status_code=504,
-            detail="The AI service took too long to respond. Please try again."
+            detail="The AI service took too long to respond. Please try again.",
         )
-
     except requests.RequestException:
         raise HTTPException(
             status_code=502,
-            detail="Could not connect to the AI service. Please try again."
+            detail="Could not connect to the AI service. Please try again.",
         )
+    except ValueError:
+        raise HTTPException(
+            status_code=502,
+            detail="The AI service returned an unreadable response. Please try again.",
+        )
+
+    candidates = data.get("candidates") or []
+    if not candidates:
+        raise HTTPException(
+            status_code=502,
+            detail="The AI service did not provide an answer. Please try rephrasing your question.",
+        )
+
+    parts = (candidates[0].get("content") or {}).get("parts") or []
+    answer = "\n".join(
+        part.get("text", "").strip()
+        for part in parts
+        if isinstance(part, dict) and part.get("text")
+    ).strip()
+
+    if not answer:
+        raise HTTPException(
+            status_code=502,
+            detail="The AI service returned no readable text. Please try again.",
+        )
+
+    return {"answer": answer}
