@@ -86,6 +86,22 @@ def service_worker():
     )
 
 
+@app.get("/safety")
+def safety_policy():
+    policy = STATIC_DIR / "safety.html"
+    if policy.is_file():
+        return FileResponse(policy)
+    raise HTTPException(status_code=404, detail="Safety policy not found.")
+
+
+@app.get("/guide")
+def user_guide():
+    guide = STATIC_DIR / "guide.html"
+    if guide.is_file():
+        return FileResponse(guide)
+    raise HTTPException(status_code=404, detail="User guide not found.")
+
+
 @app.get("/privacy")
 def privacy_policy():
     policy = STATIC_DIR / "privacy.html"

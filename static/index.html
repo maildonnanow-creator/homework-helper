@@ -11,10 +11,30 @@
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/icon.svg">
   <meta name="description" content="Homework Helper makes learning easier with friendly, step-by-step AI study support.">
+  <meta name="robots" content="noindex">
   <title>Homework Helper | Learn with confidence</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+  <section id="safety-gate" class="safety-gate" role="dialog" aria-modal="true" aria-labelledby="safety-gate-title" aria-describedby="safety-gate-description" hidden>
+    <div class="safety-gate-card">
+      <span class="safety-gate-icon" aria-hidden="true">🛡️</span>
+      <p class="eyebrow">PLEASE READ BEFORE USING THE APP</p>
+      <h1 id="safety-gate-title">A safer way to study</h1>
+      <p id="safety-gate-description">Homework Helper uses AI. It can make mistakes and is not a teacher, counsellor, doctor or emergency service.</p>
+      <ul class="safety-gate-list">
+        <li>Do not enter names, addresses, school details, passwords or private information.</li>
+        <li>Check answers with a teacher, parent/carer or trusted source before relying on them.</li>
+        <li>If you are a child or young person, use the app with permission and guidance from a parent/carer or teacher.</li>
+        <li>Do not use the app for emergencies, medical advice, mental-health crises or dangerous activities.</li>
+        <li>Only upload or share material you are allowed to use. Screen sharing captures one frame you choose.</li>
+      </ul>
+      <p class="safety-gate-links"><a href="/safety" target="_blank" rel="noopener">Read the Safety &amp; Acceptable Use Policy</a><br><a href="/privacy" target="_blank" rel="noopener">Read the Privacy Policy</a></p>
+      <label class="safety-agreement"><input id="safety-agree-checkbox" type="checkbox"> <span>I have read and understood these safety rules and agree to follow them. If I am under 18, I have permission from a parent/carer or teacher to use this app.</span></label>
+      <button id="safety-agree-button" class="primary-button safety-agree-button" type="button" disabled>Agree and continue</button>
+      <p class="safety-gate-small">You can review these policies again from the links at the bottom of the app. You can close the app if you do not agree.</p>
+    </div>
+  </section>
   <header class="topbar">
     <a class="brand" href="/">
       <span class="brand-icon">H</span>
@@ -116,7 +136,7 @@
     <strong>Homework Helper</strong>
     <p>Helping students learn, one question at a time.</p>
     <p class="footer-small">AI-generated answers can make mistakes. Check important information with your teacher or trusted learning resources.</p>
-    <p class="footer-small"><a href="/privacy">Privacy policy</a></p>
+    <p class="footer-small"><a href="/safety">Safety &amp; acceptable use</a> · <a href="/privacy">Privacy policy</a> · <a href="/guide">How to use the app</a></p>
   </footer>
 
   <script src="/static/native-config.js"></script>
