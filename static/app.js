@@ -2,7 +2,8 @@
   "use strict";
 
   const questionForm = document.getElementById("question-form");
-  const questionInput = document.getElementById("question");\n  const studyModeInput = document.getElementById("study-mode");
+  const questionInput = document.getElementById("question");
+  const studyModeInput = document.getElementById("study-mode");
   const askButton = document.getElementById("ask-button");
   const statusBox = document.getElementById("status");
   const answerPanel = document.getElementById("answer-panel");
