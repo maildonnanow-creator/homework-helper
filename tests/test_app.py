@@ -191,3 +191,30 @@ def test_release_endpoints_and_security_headers(client):
     privacy = client.get("/privacy")
     assert privacy.status_code == 200
     assert "Privacy Policy" in privacy.text
+
+
+def test_native_app_origin_can_call_api(client):
+    response = client.options(
+        "/api/ask",
+        headers={
+            "Origin": "capacitor://localhost",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "capacitor://localhost"
+    assert "POST" in response.headers["access-control-allow-methods"]
+
+
+def test_unapproved_origin_is_not_granted_cors_access(client):
+    response = client.options(
+        "/api/ask",
+        headers={
+            "Origin": "https://untrusted.example",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert response.status_code == 400
+    assert "access-control-allow-origin" not in response.headers
