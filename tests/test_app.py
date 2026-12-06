@@ -15,6 +15,7 @@ def test_homepage_is_served(client):
     assert response.status_code == 200
     assert "Homework Helper" in response.text
     assert 'id="question-form"' in response.text
+    assert 'id="service-status"' in response.text
     assert 'id="study-mode"' in response.text
     assert 'value="flashcards"' in response.text
 
