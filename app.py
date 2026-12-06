@@ -43,7 +43,34 @@ def home():
     )
 
 
-@app.middleware("http")\nasync def add_security_headers(request: Request, call_next):\n    response = await call_next(request)\n    response.headers["X-Content-Type-Options"] = "nosniff"\n    response.headers["X-Frame-Options"] = "DENY"\n    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"\n    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"\n    if request.url.path.startswith("/api/"):\n        response.headers["Cache-Control"] = "no-store"\n    return response\n\n\n@app.get("/sw.js")\ndef service_worker():\n    worker = STATIC_DIR / "sw.js"\n    return FileResponse(worker, media_type="application/javascript", headers={"Service-Worker-Allowed": "/"})\n\n\n@app.get("/privacy")\ndef privacy_policy():\n    policy = STATIC_DIR / "privacy.html"\n    if policy.is_file():\n        return FileResponse(policy)\n    raise HTTPException(status_code=404, detail="Privacy policy not found.")\n\n\n@app.get("/api/health")
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.get("/sw.js")
+def service_worker():
+    worker = STATIC_DIR / "sw.js"
+    return FileResponse(
+        worker,
+        media_type="application/javascript",
+        headers={"Service-Worker-Allowed": "/"},
+    )
+
+
+@app.get("/privacy")
+def privacy_policy():
+    policy = STATIC_DIR / "privacy.html"
+    if policy.is_file():
+        return FileResponse(policy)
+    raise HTTPException(status_code=404, detail="Privacy policy not found.")\n\n\n@app.get("/api/health")
 def health():
     return {
         "status": "running",
