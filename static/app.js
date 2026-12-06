@@ -10,8 +10,31 @@
   const answerBox = document.getElementById("answer");
   const imageUpload = document.getElementById("image-upload");
   const screenButton = document.getElementById("screen-button");
-  const copyButton = document.getElementById("copy-button");
+  const copyButton = document.getElementById("copy-button");\n  const serviceStatus = document.getElementById("service-status");\n  const serviceStatusBadge = document.querySelector(".online-status");
   const API_BASE = (window.HOMEWORK_HELPER_API_BASE || "").replace(/\/+$/, "");
+
+
+  async function checkServiceStatus() {
+    try {
+      const response = await fetch(`${API_BASE}/api/health`, { cache: "no-store" });
+      if (!response.ok) throw new Error("Health check failed");
+      const data = await response.json();
+      if (data && data.gemini_configured === true) {
+        serviceStatus.textContent = "Ready to help";
+        serviceStatusBadge.classList.remove("unavailable", "setup-needed");
+      } else {
+        serviceStatus.textContent = "AI setup needed";
+        serviceStatusBadge.classList.remove("unavailable");
+        serviceStatusBadge.classList.add("setup-needed");
+      }
+    } catch {
+      serviceStatus.textContent = "Connection unavailable";
+      serviceStatusBadge.classList.remove("setup-needed");
+      serviceStatusBadge.classList.add("unavailable");
+    }
+  }
+
+  checkServiceStatus();
 
   function setStatus(message) {
     statusBox.textContent = message;
