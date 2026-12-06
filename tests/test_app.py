@@ -1,0 +1,173 @@
+import pytest
+import requests
+from fastapi.testclient import TestClient
+
+import app as homework_app
+
+
+@pytest.fixture
+def client():
+    return TestClient(homework_app.app)
+
+
+def test_homepage_is_served(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "Homework Helper" in response.text
+    assert 'id="question-form"' in response.text
+
+
+def test_health_reports_missing_api_key(client, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "running", "gemini_configured": False}
+
+
+def test_health_reports_configured_api_key(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    response = client.get("/api/health")
+    assert response.json()["gemini_configured"] is True
+
+
+def test_question_validation_rejects_empty_and_oversized_input(client):
+    assert client.post("/api/ask", json={"question": ""}).status_code == 422
+    assert client.post("/api/ask", json={"question": "x" * 12001}).status_code == 422
+
+
+def test_whitespace_question_is_rejected(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    response = client.post("/api/ask", json={"question": "   "})
+    assert response.status_code == 400
+
+
+def test_missing_api_key_returns_helpful_error(client, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    response = client.post("/api/ask", json={"question": "What is 2 + 2?"})
+    assert response.status_code == 503
+    assert "API key" in response.json()["detail"]
+
+
+def test_invalid_model_name_is_rejected(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_MODEL", "bad model name")
+    response = client.post("/api/ask", json={"question": "Explain fractions"})
+    assert response.status_code == 500
+
+
+def test_successful_gemini_answer(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    captured = {}
+
+    class FakeResponse:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {
+                "candidates": [{
+                    "content": {
+                        "parts": [{"text": " First step. "}, {"text": "Then solve."}]
+                    }
+                }]
+            }
+
+    def fake_post(url, **kwargs):
+        captured["url"] = url
+        captured.update(kwargs)
+        return FakeResponse()
+
+    monkeypatch.setattr(homework_app.requests, "post", fake_post)
+    response = client.post("/api/ask", json={"question": "  Explain 2 + 2  "})
+
+    assert response.status_code == 200
+    assert response.json() == {"answer": "First step.\nThen solve."}
+    assert captured["json"]["contents"][0]["parts"][0]["text"] == "Explain 2 + 2"
+    assert captured["headers"] == {"x-goog-api-key": "test-key"}
+
+
+@pytest.mark.parametrize(
+    ("status_code", "message"),
+    [
+        (401, "rejected its API key"),
+        (403, "rejected its API key"),
+        (429, "usage limit"),
+        (500, "could not answer"),
+    ],
+)
+def test_gemini_http_errors_are_sanitized(client, monkeypatch, status_code, message):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+
+    monkeypatch.setattr(
+        homework_app.requests,
+        "post",
+        lambda *args, **kwargs: type("Response", (), {"status_code": status_code})(),
+    )
+    response = client.post("/api/ask", json={"question": "Explain gravity"})
+    assert response.status_code == 502
+    assert message in response.json()["detail"]
+
+
+def test_gemini_timeout_returns_gateway_timeout(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+
+    def timeout(*args, **kwargs):
+        raise requests.Timeout("private upstream detail")
+
+    monkeypatch.setattr(homework_app.requests, "post", timeout)
+    response = client.post("/api/ask", json={"question": "Explain gravity"})
+    assert response.status_code == 504
+    assert "too long" in response.json()["detail"]
+    assert "private upstream detail" not in response.text
+
+
+def test_gemini_connection_error_returns_gateway_error(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+
+    def fail(*args, **kwargs):
+        raise requests.ConnectionError("private network detail")
+
+    monkeypatch.setattr(homework_app.requests, "post", fail)
+    response = client.post("/api/ask", json={"question": "Explain gravity"})
+    assert response.status_code == 502
+    assert "Could not connect" in response.json()["detail"]
+    assert "private network detail" not in response.text
+
+
+def test_unreadable_gemini_json_returns_gateway_error(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+
+    class FakeResponse:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            raise ValueError("not JSON")
+
+    monkeypatch.setattr(homework_app.requests, "post", lambda *args, **kwargs: FakeResponse())
+    response = client.post("/api/ask", json={"question": "Explain gravity"})
+    assert response.status_code == 502
+    assert "unreadable response" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("bad_payload", [[], None, {}, {"candidates": [None]}, {"candidates": [{"content": {"parts": "wrong"}}]}])
+def test_unexpected_or_empty_gemini_payload_is_handled(client, monkeypatch, bad_payload):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+
+    class FakeResponse:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return bad_payload
+
+    monkeypatch.setattr(homework_app.requests, "post", lambda *args, **kwargs: FakeResponse())
+    response = client.post("/api/ask", json={"question": "Explain gravity"})
+    assert response.status_code == 502
+    assert response.json()["detail"]
+
+
+def test_static_assets_are_available(client):
+    response = client.get("/static/style.css")
+    assert response.status_code == 200
+    assert "box-sizing" in response.text

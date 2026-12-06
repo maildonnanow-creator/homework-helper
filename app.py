@@ -18,7 +18,7 @@ GEMINI_MODEL_PATTERN = re.compile(r"^[a-zA-Z0-9._-]+$")
 app = FastAPI(
     title="Homework Helper",
     description="An AI-powered study assistant for students.",
-    version="1.0.1",
+    version="1.0.2",
 )
 
 app.mount(
@@ -47,7 +47,7 @@ def home():
 def health():
     return {
         "status": "running",
-        "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),
+        "gemini_configured": bool(os.getenv("GEMINI_API_KEY", "").strip()),
     }
 
 
@@ -92,7 +92,7 @@ def ask_homework(request: QuestionRequest):
     try:
         response = requests.post(
             url,
-            params={"key": api_key},
+            headers={"x-goog-api-key": api_key},
             json=payload,
             timeout=(10, 60),
         )
@@ -122,19 +122,33 @@ def ask_homework(request: QuestionRequest):
             detail="The AI service returned an unreadable response. Please try again.",
         )
 
-    candidates = data.get("candidates") or []
-    if not candidates:
+    if not isinstance(data, dict):
+        raise HTTPException(
+            status_code=502,
+            detail="The AI service returned an unexpected response. Please try again.",
+        )
+
+    candidates = data.get("candidates")
+    if not isinstance(candidates, list) or not candidates:
         raise HTTPException(
             status_code=502,
             detail="The AI service did not provide an answer. Please try rephrasing your question.",
         )
 
-    parts = (candidates[0].get("content") or {}).get("parts") or []
-    answer = "\n".join(
-        part.get("text", "").strip()
+    candidate = candidates[0]
+    content = candidate.get("content") if isinstance(candidate, dict) else None
+    parts = content.get("parts") if isinstance(content, dict) else None
+    if not isinstance(parts, list):
+        parts = []
+
+    answer_parts = [
+        part["text"].strip()
         for part in parts
-        if isinstance(part, dict) and part.get("text")
-    ).strip()
+        if isinstance(part, dict)
+        and isinstance(part.get("text"), str)
+        and part["text"].strip()
+    ]
+    answer = "\n".join(answer_parts).strip()
 
     if not answer:
         raise HTTPException(
