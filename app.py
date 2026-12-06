@@ -8,7 +8,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field\nfrom typing import Literal
+from pydantic import BaseModel, Field
+from typing import Literal
 
 load_dotenv()
 
@@ -49,6 +50,7 @@ app.mount(
 
 class QuestionRequest(BaseModel):
     question: str = Field(min_length=1, max_length=12000)
+    mode: Literal["explain", "hints", "quiz", "flashcards"] = "explain"
 
 
 @app.get("/", response_class=HTMLResponse)
