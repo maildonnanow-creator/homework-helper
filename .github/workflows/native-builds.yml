@@ -61,7 +61,7 @@ jobs:
           done
           exit 1
       - name: Upload Android debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: homework-helper-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
@@ -95,7 +95,7 @@ jobs:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO
       - name: Upload iOS simulator app
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: homework-helper-ios-simulator
           path: build/Build/Products/Debug-iphonesimulator/App.app
