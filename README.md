@@ -62,3 +62,14 @@ Open Android Studio to build/sign Android. iOS builds and signing require macOS 
 - OCR quality varies; handwriting, diagrams and low-quality images may not be recognised.
 - Offline caching stores the app shell only. AI answers require an internet connection.
 - Review `static/privacy.html` and obtain appropriate legal/privacy advice before public release, particularly because the app is intended for students and may be used by children.
+
+
+## Safety, policies and user guide
+
+- First-use safety agreement: shown before the study interface is available; acceptance is versioned in the browser on that device.
+- Safety & Acceptable Use Policy: [`static/safety.html`](static/safety.html) (served at `/safety`).
+- Student and parent/carer user guide: [`static/guide.html`](static/guide.html) (served at `/guide`).
+- Risk register and launch checklist: [`docs/safety-risk-register.md`](docs/safety-risk-register.md).
+- Privacy notice: [`static/privacy.html`](static/privacy.html) (served at `/privacy`).
+
+**Important:** These are launch-draft documents, not a legal compliance certification. The operator must complete the owner/contact, hosting, retention, incident response and child-privacy reviews before inviting children or the public to use the service. The agreement screen records a local acknowledgement only; it does not verify age, identity, parental authority or legally valid parental consent.
