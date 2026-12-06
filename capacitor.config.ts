@@ -3,7 +3,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'au.com.homeworkhelper.app',
   appName: 'Homework Helper',
-  webDir: 'static',
+  webDir: 'www',
   bundledWebRuntime: false,
   server: {
     androidScheme: 'https'
