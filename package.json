@@ -1,0 +1,20 @@
+{
+  "name": "homework-helper-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Native iOS and Android packaging for Homework Helper",
+  "scripts": {
+    "cap:sync": "cap sync",
+    "android:open": "cap open android",
+    "ios:open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/ios": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "typescript": "^5.8.3"
+  }
+}
