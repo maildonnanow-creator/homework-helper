@@ -10,7 +10,7 @@
     "mobile:prepare": "node scripts/prepare-mobile.mjs"
   },
   "dependencies": {
-    "@capacitor/android": "^7.4.3",
+    "@capacitor/android": "^9.0.0",
     "@capacitor/ios": "^7.4.3",
     "@capacitor/core": "^7.4.3"
   },
