@@ -15,6 +15,8 @@ def test_homepage_is_served(client):
     assert response.status_code == 200
     assert "Homework Helper" in response.text
     assert 'id="question-form"' in response.text
+    assert 'id="study-mode"' in response.text
+    assert 'value="flashcards"' in response.text
 
 
 def test_health_reports_missing_api_key(client, monkeypatch):
@@ -171,6 +173,9 @@ def test_static_assets_are_available(client):
     response = client.get("/static/style.css")
     assert response.status_code == 200
     assert "box-sizing" in response.text
+    script = client.get("/static/app.js")
+    assert script.status_code == 200
+    assert "mode: studyModeInput.value" in script.text
 
 
 def test_release_endpoints_and_security_headers(client):
