@@ -8,6 +8,8 @@ A student-friendly study assistant built with FastAPI, vanilla JavaScript and Go
 - Browser-side OCR for uploaded homework images (Tesseract.js).
 - Optional one-frame screen capture followed by OCR. The selected screen image is processed in the browser; it is not continuously streamed to the AI.
 - Responsive layout for desktop, tablets and phones.
+- Installable Progressive Web App (PWA) shell with basic offline asset caching.
+- Capacitor configuration and preparation script for native iOS and Android projects.
 - API health endpoint at `/api/health`.
 
 ## Run locally
@@ -21,30 +23,42 @@ A student-friendly study assistant built with FastAPI, vanilla JavaScript and Go
 
 ## Run tests
 
-Install the development dependencies and run the automated backend tests:
-
 ```sh
 pip install -r requirements-dev.txt
 pytest -q
 ```
 
-GitHub Actions runs the test suite on Python 3.10, 3.11 and 3.12 for pushes to `main` or `codex/*` branches and for pull requests targeting `main`.
+GitHub Actions runs tests on Python 3.10, 3.11 and 3.12.
 
-Never commit your real `.env` file or expose your Gemini API key in browser JavaScript.
+## Web deployment
 
-## Deployment
+A Render Blueprint is included in `render.yaml`. Create a new Blueprint from this repository in Render and set the private `GEMINI_API_KEY` environment variable in the service dashboard. Never put the API key in source code, frontend JavaScript, or a public repository. The Dockerfile is also available for container-based hosting.
 
-Deploy the FastAPI application on a host that supports Python. Configure `GEMINI_API_KEY` as a private environment variable in the hosting provider and set the start command to:
+The app needs a persistent HTTPS deployment for screen capture and public use. Gemini API usage is billed/limited according to the Google project attached to the configured key. Before public launch, configure usage quotas, monitor costs, and add production-grade abuse protection and operational monitoring.
+
+## Mobile app preparation
+
+The project includes Capacitor configuration. With Node.js 20 or newer installed:
 
 ```sh
-uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}
+npm install
+npm run mobile:prepare
+npx cap add android
+npx cap add ios
+npx cap sync
 ```
 
-Screen capture requires a secure context (HTTPS) in production and explicit permission from the user. OCR uses the Tesseract.js CDN, so image recognition requires internet access.
+Open Android Studio to build/sign Android. iOS builds and signing require macOS with Xcode. Set `HOMEWORK_HELPER_API_BASE` in `static/native-config.js` to the HTTPS URL of the deployed backend before building native apps. Do not include secrets in that file.
 
-## Important limitations
+**Store publication is not automated by this repository.** Apple and Google require developer accounts, identity and legal declarations, app signing, store listing assets, privacy disclosures, review, and any required account-owner actions. A thin website wrapper may be rejected unless the submitted app provides sufficient native-app value and complies with each store's current review rules.
 
-- AI answers can be incorrect; students should check important work with a teacher.
-- The app does not currently have accounts, saved chat history, billing, moderation dashboards, or app-store packaging.
-- The Gemini API key and a suitable Google AI Studio project/quota are required for live AI answers.
-- OCR extracts text from an image; it does not understand diagrams or handwriting reliably.
+## Privacy and limitations
+
+- A student's typed question is sent to the configured backend and then to Google's Gemini API to generate an answer.
+- OCR runs in the user's browser; the extracted text is placed in the question box and is sent to the backend only when the user submits it.
+- Screen capture is user-initiated and permission-based; only a single captured frame is OCR-processed.
+- No user accounts or saved chat history are currently implemented.
+- AI answers can be wrong and must be checked with a teacher or trusted source.
+- OCR quality varies; handwriting, diagrams and low-quality images may not be recognised.
+- Offline caching stores the app shell only. AI answers require an internet connection.
+- Review `static/privacy.html` and obtain appropriate legal/privacy advice before public release, particularly because the app is intended for students and may be used by children.
