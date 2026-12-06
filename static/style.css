@@ -195,6 +195,14 @@ input {
   background: #35b879;
 }
 
+.online-status.unavailable .status-dot {
+  background: #d9534f;
+}
+
+.online-status.setup-needed .status-dot {
+  background: #d99a2b;
+}
+
 #question-form label {
   display: block;
   margin-bottom: 10px;
