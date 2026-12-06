@@ -51,14 +51,18 @@
         throw new Error("The server returned an unexpected response. Please try again.");
       }
 
-      if (!response.ok) {
-        throw new Error(data.detail || "Something went wrong. Please try again.");
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("The server returned an unexpected response. Please try again.");
       }
-      if (!data.answer) {
+      if (!response.ok) {
+        const message = typeof data.detail === "string" ? data.detail : "Something went wrong. Please try again.";
+        throw new Error(message);
+      }
+      if (typeof data.answer !== "string" || !data.answer.trim()) {
         throw new Error("The AI returned an empty answer. Please try again.");
       }
 
-      showAnswer(data.answer);
+      showAnswer(data.answer.trim());
       setStatus("Your answer is ready!");
     } catch (error) {
       setStatus(error.message || "We couldn't connect. Please try again.");
@@ -159,6 +163,8 @@
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
       if (!blob) throw new Error("I couldn't capture the selected screen.");
 
+      // Release the shared screen immediately after taking the single frame.
+      stopScreenSharing();
       setStatus("Reading text from the screen image you selected.");
       await readImage(blob);
     } catch (error) {
