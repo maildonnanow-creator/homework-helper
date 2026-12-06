@@ -10,7 +10,8 @@
   const answerBox = document.getElementById("answer");
   const imageUpload = document.getElementById("image-upload");
   const screenButton = document.getElementById("screen-button");
-  const copyButton = document.getElementById("copy-button");\n  const serviceStatus = document.getElementById("service-status");\n  const serviceStatusBadge = document.querySelector(".online-status");
+  const copyButton = document.getElementById("copy-button");
+  const serviceStatus = document.getElementById("service-status");\n  const serviceStatusBadge = document.querySelector(".online-status");
   const API_BASE = (window.HOMEWORK_HELPER_API_BASE || "").replace(/\/+$/, "");
 
 
