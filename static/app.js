@@ -11,7 +11,8 @@
   const imageUpload = document.getElementById("image-upload");
   const screenButton = document.getElementById("screen-button");
   const copyButton = document.getElementById("copy-button");
-  const serviceStatus = document.getElementById("service-status");\n  const serviceStatusBadge = document.querySelector(".online-status");
+  const serviceStatus = document.getElementById("service-status");
+  const serviceStatusBadge = document.querySelector(".online-status");
   const API_BASE = (window.HOMEWORK_HELPER_API_BASE || "").replace(/\/+$/, "");
 
 
