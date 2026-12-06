@@ -83,7 +83,7 @@ def test_successful_gemini_answer(client, monkeypatch):
     assert response.status_code == 200
     assert response.json() == {"answer": "First step.\nThen solve."}
     assert captured["json"]["contents"][0]["parts"][0]["text"] == "Explain 2 + 2"
-    assert captured["params"] == {"key": "test-key"}
+    assert captured["headers"] == {"x-goog-api-key": "test-key"}
 
 
 @pytest.mark.parametrize(
