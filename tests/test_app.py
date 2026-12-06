@@ -223,3 +223,40 @@ def test_unapproved_origin_is_not_granted_cors_access(client):
 def test_api_responses_are_not_cached(client):
     health = client.get("/api/health")
     assert health.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected_instruction"),
+    [
+        ("explain", "Explain the idea step by step"),
+        ("hints", "Give one useful hint at a time"),
+        ("quiz", "Create a short practice quiz"),
+        ("flashcards", "Create 5 concise study flashcards"),
+    ],
+)
+def test_study_modes_select_the_correct_tutor_instruction(client, monkeypatch, mode, expected_instruction):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    captured = {}
+
+    class FakeResponse:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {"candidates": [{"content": {"parts": [{"text": "Ready to learn!"}]}}]}
+
+    def fake_post(url, **kwargs):
+        captured.update(kwargs)
+        return FakeResponse()
+
+    monkeypatch.setattr(homework_app.requests, "post", fake_post)
+    response = client.post("/api/ask", json={"question": "Fractions", "mode": mode})
+    assert response.status_code == 200
+    system_text = captured["json"]["systemInstruction"]["parts"][0]["text"]
+    assert expected_instruction in system_text
+    assert "private personal information" in system_text
+
+
+def test_unknown_study_mode_is_rejected(client):
+    response = client.post("/api/ask", json={"question": "Fractions", "mode": "do-anything"})
+    assert response.status_code == 422
