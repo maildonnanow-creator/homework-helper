@@ -2,7 +2,7 @@
   "use strict";
 
   const questionForm = document.getElementById("question-form");
-  const questionInput = document.getElementById("question");
+  const questionInput = document.getElementById("question");\n  const studyModeInput = document.getElementById("study-mode");
   const askButton = document.getElementById("ask-button");
   const statusBox = document.getElementById("status");
   const answerPanel = document.getElementById("answer-panel");
@@ -41,7 +41,7 @@
       const response = await fetch(`${API_BASE}/api/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify({ question, mode: studyModeInput.value }),
       });
 
       let data;
