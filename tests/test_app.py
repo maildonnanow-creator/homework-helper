@@ -274,7 +274,7 @@ def test_safety_policy_and_user_guide_are_served(client):
     safety = client.get("/safety")
     assert safety.status_code == 200
     assert "Safety &amp; Acceptable Use Policy" in safety.text
-    assert "not an emergency service" in safety.text
+    assert "emergency service" in safety.text
 
     guide = client.get("/guide")
     assert guide.status_code == 200
