@@ -4,4 +4,7 @@ venv/
 __pycache__/
 *.py[cod]
 .DS_Store
-\nnode_modules/\nwww/\n.DS_Store\n
+
+node_modules/
+www/
+.DS_Store
