@@ -17,7 +17,18 @@ A student-friendly study assistant built with FastAPI, vanilla JavaScript and Go
 3. Install dependencies: `pip install -r requirements.txt`.
 4. Copy `.env.example` to `.env` and set a valid `GEMINI_API_KEY`.
 5. Start the server: `uvicorn app:app --reload`.
-6. Open `http://127.0.0.1:8000`.\n\n## Run tests\n\nInstall the development dependencies and run the automated backend tests:\n\n```sh\npip install -r requirements-dev.txt\npytest -q\n```\n\nGitHub Actions runs the test suite on Python 3.10, 3.11 and 3.12 for pushes to the main or maintenance branches and for pull requests.
+6. Open `http://127.0.0.1:8000`.
+
+## Run tests
+
+Install the development dependencies and run the automated backend tests:
+
+```sh
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+GitHub Actions runs the test suite on Python 3.10, 3.11 and 3.12 for pushes to `main` or `codex/*` branches and for pull requests targeting `main`.
 
 Never commit your real `.env` file or expose your Gemini API key in browser JavaScript.
 
