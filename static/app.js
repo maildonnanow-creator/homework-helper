@@ -9,7 +9,7 @@
   const answerBox = document.getElementById("answer");
   const imageUpload = document.getElementById("image-upload");
   const screenButton = document.getElementById("screen-button");
-  const copyButton = document.getElementById("copy-button");
+  const copyButton = document.getElementById("copy-button");\n  const API_BASE = (window.HOMEWORK_HELPER_API_BASE || "").replace(/\\/+$/, "");
 
   function setStatus(message) {
     statusBox.textContent = message;
@@ -37,7 +37,7 @@
     setStatus("Homework Helper is preparing your answer. Please wait.");
 
     try {
-      const response = await fetch("/api/ask", {
+      const response = await fetch(`${API_BASE}/api/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question }),
@@ -177,7 +177,7 @@
       // Keep the stream alive while the browser's picker/permission flow is active.
     }
   });
-  window.addEventListener("beforeunload", stopScreenSharing);
+  window.addEventListener("beforeunload", stopScreenSharing);\n\n  if ("serviceWorker" in navigator && window.location.protocol !== "file:") {\n    window.addEventListener("load", () => {\n      navigator.serviceWorker.register("/sw.js").catch(() => {\n        // The app remains fully usable if offline caching is unavailable.\n      });\n    });\n  }
 
   copyButton.addEventListener("click", async () => {
     const text = answerBox.textContent || "";
