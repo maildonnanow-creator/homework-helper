@@ -4,7 +4,6 @@ const config: CapacitorConfig = {
   appId: 'au.com.homeworkhelper.app',
   appName: 'Homework Helper',
   webDir: 'www',
-  bundledWebRuntime: false,
   server: {
     androidScheme: 'https'
   }
