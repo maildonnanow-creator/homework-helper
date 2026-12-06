@@ -4,9 +4,10 @@
   "private": true,
   "description": "Native iOS and Android packaging for Homework Helper",
   "scripts": {
-    "cap:sync": "cap sync",
+    "cap:sync": "npm run mobile:prepare && cap sync",
     "android:open": "cap open android",
-    "ios:open": "cap open ios"
+    "ios:open": "cap open ios",
+    "mobile:prepare": "node scripts/prepare-mobile.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
